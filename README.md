@@ -9,7 +9,7 @@ This is the companion firmware for the **MexDex** app. It allows a Xiao RP2040 (
 
 ## ✨ Features
 
-- **Multi-Action Triggers**: Distinguish between 1, 2, 3, 4, 5 clicks, holding, and click & holding all from a single button.
+- **Multi-Action Triggers**: Distinguish between 1, 2, 3, 4, 5 clicks, holding, click & holding, and 2 clicks & holding, all from a single button.
 - **Hardware Integration**: The firmware features precise timing and debouncing to guarantee your clicks are properly registered and relayed to your PC over USB Serial.
 
 ## 🚀 Getting Started

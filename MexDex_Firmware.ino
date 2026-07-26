@@ -106,6 +106,10 @@ void loop() {
     else if (clickCount == 1) {
       sendSignal("CLICK_HOLD");
     }
+    // If they clicked twice before holding, it's a 2CLICK_HOLD
+    else if (clickCount == 2) {
+      sendSignal("2CLICK_HOLD");
+    }
 
     holdSent = true;
 
