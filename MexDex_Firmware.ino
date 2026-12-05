@@ -1,46 +1,42 @@
 /*
-  Copyright (c) 2026 MexDex
-  All Rights Reserved
-
-  This software and associated documentation files (the "Software") are strictly proprietary and confidential.
-  UNAUTHORIZED COPYING, REPRODUCTION, MODIFICATION, OR DISTRIBUTION OF THIS SOFTWARE, VIA ANY MEDIUM, IS STRICTLY PROHIBITED.
-  You may not:
-  1. Copy, modify, or distribute the Software.
-  2. Reverse engineer, decompile, or disassemble the Software.
-  3. Use the Software for any commercial purpose without explicit written permission.
-  4. Remove or alter any proprietary notices or labels on the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+  Copyright (c) 2026 Vikalp Sharma
+  All Rights Reserved — Strict No-Copy Proprietary License (see LICENSE).
 */
 
 /*
-  Xiao RP2040 - USB HID Keyboard Shortcut Trigger
-  ------------------------------------------------
-  One button multi-action control:
+  MexDex Firmware (Xiao RP2040 / Arduino with INPUT_PULLDOWN)
+  -------------------------------------------------------------
+  Single-button multi-gesture serial trigger:
 
-    1 click           -> CLICK_1
-    2 clicks          -> CLICK_2
-    3 clicks          -> CLICK_3
-    4 clicks          -> CLICK_4
-    5 clicks          -> CLICK_5
-    Hold for 1.7 secs -> HOLD
-    Click then Hold   -> CLICK_HOLD
+    1 click            -> CLICK_1
+    2 clicks           -> CLICK_2
+    3 clicks           -> CLICK_3
+    4 clicks           -> CLICK_4
+    5+ clicks          -> CLICK_5
+    Hold >= 1.7s       -> HOLD
+    1 click + Hold     -> CLICK_HOLD
+    2 clicks + Hold    -> 2CLICK_HOLD
 
-  Wiring:
-  - Button between D0 and 3.3V
-  - Pin uses INPUT_PULLDOWN, so the button should drive HIGH when pressed
+  Wiring (Seeed Studio XIAO RP2040):
+  - Tactile button connected between D0 and 3.3V
+  - Uses internal INPUT_PULLDOWN (drives HIGH when pressed)
+  - Note: Classic AVR boards without INPUT_PULLDOWN require INPUT + an
+    external 10k ohm pull-down resistor to GND.
 
-  Notes:
-  - The shortcut is sent after a short pause so the board can detect
-    whether you meant 1, 2, 3, 4, or 5 clicks.
+  Protocol:
+  - Emits newline-terminated gesture strings over USB CDC Serial at 115200 baud.
 */
 
-const uint8_t buttonPin = D0;
+#if defined(D0)
+  const uint8_t buttonPin = D0;
+#else
+  const uint8_t buttonPin = 2;
+#endif
 
-// Tuning values
-const unsigned long debounceDelay = 30;     // ms
-const unsigned long multiClickGap = 350;    // ms after last click before sending shortcut
-const unsigned long holdTime = 1700;        // ms hold for HOLD / CLICK_HOLD
+// Timing thresholds (milliseconds)
+const unsigned long debounceDelay = 30;
+const unsigned long multiClickGap = 350;
+const unsigned long holdTime      = 1700;
 
 // Debounce state
 bool lastReading = LOW;
@@ -58,15 +54,32 @@ void sendSignal(const char* signal) {
   Serial.println(signal);
 }
 
+void emitClickSequence(uint8_t count) {
+  if (count == 1) {
+    sendSignal("CLICK_1");
+  } else if (count == 2) {
+    sendSignal("CLICK_2");
+  } else if (count == 3) {
+    sendSignal("CLICK_3");
+  } else if (count == 4) {
+    sendSignal("CLICK_4");
+  } else if (count >= 5) {
+    sendSignal("CLICK_5");
+  }
+}
+
 void setup() {
+#if defined(INPUT_PULLDOWN)
   pinMode(buttonPin, INPUT_PULLDOWN);
+#else
+  pinMode(buttonPin, INPUT);
+#endif
   Serial.begin(115200);
 }
 
 void loop() {
-  bool reading = digitalRead(buttonPin);
+  bool reading = (digitalRead(buttonPin) == HIGH);
 
-  // Debounce raw input changes
   if (reading != lastReading) {
     lastDebounceTime = millis();
   }
@@ -75,15 +88,10 @@ void loop() {
     if (reading != stableState) {
       stableState = reading;
 
-      // Button pressed
       if (stableState == HIGH) {
         pressStartTime = millis();
         holdSent = false;
-      }
-
-      // Button released
-      if (stableState == LOW) {
-        // Only count as a click if it wasn't a long hold
+      } else {
         if (!holdSent) {
           clickCount++;
           lastClickTime = millis();
@@ -95,44 +103,29 @@ void loop() {
 
   lastReading = reading;
 
-  // Hold detection: if button stays pressed for holdTime (1.7s)
+  // Hold detection: trigger once input remains HIGH for holdTime
   if (stableState == HIGH && !holdSent && (millis() - pressStartTime >= holdTime)) {
-    
-    // If there were no prior clicks, it's a standard HOLD
     if (clickCount == 0) {
       sendSignal("HOLD");
-    } 
-    // If they clicked once before holding, it's a CLICK_HOLD
-    else if (clickCount == 1) {
+    } else if (clickCount == 1) {
       sendSignal("CLICK_HOLD");
-    }
-    // If they clicked twice before holding, it's a 2CLICK_HOLD
-    else if (clickCount == 2) {
+    } else if (clickCount == 2) {
       sendSignal("2CLICK_HOLD");
+    } else {
+      // Flush prior multi-click sequence before signaling HOLD so clicks aren't lost
+      emitClickSequence(clickCount);
+      sendSignal("HOLD");
     }
 
     holdSent = true;
-
-    // Cancel any click sequence
     clickCount = 0;
     shortcutPending = false;
   }
 
-  // After user stops clicking and the button is RELEASED, send the signal
-  if (shortcutPending && stableState == LOW && (millis() - lastClickTime > multiClickGap)) {
-    if (clickCount == 1) {
-      sendSignal("CLICK_1");
-    } else if (clickCount == 2) {
-      sendSignal("CLICK_2");
-    } else if (clickCount == 3) {
-      sendSignal("CLICK_3");
-    } else if (clickCount == 4) {
-      sendSignal("CLICK_4");
-    } else if (clickCount >= 5) {
-      sendSignal("CLICK_5");
-    }
-
-    // Reset for next action
+  // Emit click count only once released, quiet (reading == LOW), and gap elapsed
+  if (shortcutPending && stableState == LOW && reading == LOW &&
+      (millis() - lastClickTime > multiClickGap)) {
+    emitClickSequence(clickCount);
     clickCount = 0;
     shortcutPending = false;
   }
