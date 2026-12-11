@@ -1,0 +1,12 @@
+# Copyright (c) 2026 Vikalp Sharma — All Rights Reserved (see LICENSE).
+
+[package]
+name = "mexdex-ui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[dependencies]
+egui = "0.29"
+mexdex-core = { path = "../mexdex-core" }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

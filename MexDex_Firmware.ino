@@ -38,10 +38,11 @@ const unsigned long debounceDelay = 30;
 const unsigned long multiClickGap = 350;
 const unsigned long holdTime      = 1700;
 
-// Debounce state
+// Debounce & serial command state
 bool lastReading = LOW;
 bool stableState = LOW;
 unsigned long lastDebounceTime = 0;
+String hostCmd;
 
 // Click / hold state
 uint8_t clickCount = 0;
@@ -52,6 +53,23 @@ bool holdSent = false;
 
 void sendSignal(const char* signal) {
   Serial.println(signal);
+}
+
+void handleHostSerial() {
+  while (Serial.available() > 0) {
+    char c = static_cast<char>(Serial.read());
+    if (c == '\n' || c == '\r') {
+      hostCmd.trim();
+      if (hostCmd.equalsIgnoreCase("PING")) {
+        Serial.println("PONG:MEXDEX_V1");
+      } else if (hostCmd.equalsIgnoreCase("VERSION")) {
+        Serial.println("VERSION:1.2.0");
+      }
+      hostCmd = "";
+    } else if (hostCmd.length() < 32) {
+      hostCmd += c;
+    }
+  }
 }
 
 void emitClickSequence(uint8_t count) {
@@ -78,6 +96,7 @@ void setup() {
 }
 
 void loop() {
+  handleHostSerial();
   bool reading = (digitalRead(buttonPin) == HIGH);
 
   if (reading != lastReading) {
@@ -93,7 +112,9 @@ void loop() {
         holdSent = false;
       } else {
         if (!holdSent) {
-          clickCount++;
+          if (clickCount < 255) {
+            clickCount++;
+          }
           lastClickTime = millis();
           shortcutPending = true;
         }

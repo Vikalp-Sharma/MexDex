@@ -1,0 +1,18 @@
+# Copyright (c) 2026 Vikalp Sharma — All Rights Reserved (see LICENSE).
+
+[package]
+name = "mexdex-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+serialport = { version = "4.6", default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

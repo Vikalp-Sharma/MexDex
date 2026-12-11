@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Vikalp Sharma — All Rights Reserved (see LICENSE).
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/mexdex-core",
+    "crates/mexdex-ui",
+    "crates/mexdex-desktop",
+    "crates/mexdex-android",
+]
+
+[workspace.package]
+version = "1.2.0"
+edition = "2021"
+authors = ["Vikalp Sharma <m4xcyan@gmail.com>"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = "symbols"
+codegen-units = 1

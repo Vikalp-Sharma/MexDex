@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MexDex</string>
+    <string name="accessibility_service_name">MexDex Gesture Action Service</string>
+    <string name="accessibility_service_description">Allows MexDex hardware button gestures to perform navigation, shortcuts, and text input.</string>
+</resources>
