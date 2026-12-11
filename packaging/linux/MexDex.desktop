@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=MexDex
+GenericName=Hardware Button Gesture Deck
+Comment=Map single-button clicks & holds from XIAO RP2040 & Arduino to apps, URLs, selfies, shortcuts & macros
+Exec=/usr/bin/mexdex
+Icon=mexdex
+Terminal=false
+Categories=Utility;
+StartupWMClass=mexdex
+Keywords=MexDex;Arduino;RP2040;Shortcut;Serial;Macro;

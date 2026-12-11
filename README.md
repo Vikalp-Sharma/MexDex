@@ -70,8 +70,8 @@ Each of the 8 gestures can be mapped individually in the Rust app UI:
 
 Download the single installer for your platform from **GitHub Releases**:
 
-- **Linux (`x86_64`)**: `MexDex-Linux-x86_64-Installer.sh` (or `.deb` / `.rpm`)
-- **Windows (`x86_64`)**: `MexDex-Setup-x86_64.exe`
+- **Linux (`x86_64`)**: `MexDex-Linux-x86_64-Installer.sh` (installs binary, SVG icon, app menu launcher & `Desktop/MexDex.desktop` shortcut; or `.deb` / `.rpm`)
+- **Windows (`x86_64`)**: `MexDex-Setup-x86_64.exe` (installs `mexdex.exe`, embedded `mexdex.ico` icon, Start Menu & `Desktop\MexDex.lnk` shortcuts)
 - **Android (`ARM64` + `ARMv7`)**: `MexDex-Android-v1.2.0.apk`
 
 ---

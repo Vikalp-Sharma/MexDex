@@ -140,6 +140,7 @@ impl eframe::App for WrappedDesktopApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
+            .with_app_id("mexdex")
             .with_inner_size([1060.0, 740.0])
             .with_min_inner_size([620.0, 480.0])
             .with_title("MexDex — Gesture Deck Controller"),
